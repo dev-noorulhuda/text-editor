@@ -193,6 +193,7 @@ export const loadInitialFiles = (): FileData[] => {
         id: initialId,
         name: "Untitled",
         content: "",
+        savedContent: "",
         uri: null,
         isModified: false,
       },
@@ -212,6 +213,7 @@ export const loadInitialFiles = (): FileData[] => {
         id: initialId,
         name: "Untitled",
         content: "",
+        savedContent: "",
         uri: null,
         isModified: false,
       },
@@ -221,11 +223,15 @@ export const loadInitialFiles = (): FileData[] => {
     return initialFiles;
   }
 
-  return ids.map((id) => ({
-    id,
-    name: meta[id]?.name ?? "Untitled",
-    content: loadFileContent(id),
-    uri: meta[id]?.uri ?? null,
-    isModified: false,
-  }));
+  return ids.map((id) => {
+    const content = loadFileContent(id);
+    return {
+      id,
+      name: meta[id]?.name ?? "Untitled",
+      content,
+      savedContent: content,
+      uri: meta[id]?.uri ?? null,
+      isModified: false,
+    };
+  });
 };

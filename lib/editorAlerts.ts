@@ -13,6 +13,7 @@ export const getTabsAfterClose = (
       id: newId,
       name: "Untitled",
       content: "",
+      savedContent: "",
       uri: null,
       isModified: false,
     };
@@ -79,7 +80,9 @@ export const mergeOpenedFile = (
   const existing = findExistingTab(prev, uri, name, content);
   if (existing) {
     const updated = prev.map((f) =>
-      f.id === existing.id && !f.isModified ? { ...f, content, name } : f,
+      f.id === existing.id && !f.isModified
+        ? { ...f, content, savedContent: content, name }
+        : f,
     );
     return {
       updated,
@@ -93,6 +96,7 @@ export const mergeOpenedFile = (
     id: newId,
     name,
     content,
+    savedContent: content,
     uri,
     isModified: false,
   };

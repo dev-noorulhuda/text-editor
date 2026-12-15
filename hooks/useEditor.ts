@@ -117,7 +117,8 @@ export const useEditor = () => {
     (text: string) => {
       if (!activeFile) return;
       recordChange(text);
-      updateFile(activeFile.id, { content: text, isModified: true });
+      const isModified = text !== (activeFile.savedContent ?? "");
+      updateFile(activeFile.id, { content: text, isModified });
 
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       const fileId = activeFile.id;
@@ -135,6 +136,7 @@ export const useEditor = () => {
       id: newId,
       name: "Untitled",
       content: "",
+      savedContent: "",
       uri: null,
       isModified: false,
     };
@@ -183,10 +185,14 @@ export const useEditor = () => {
       const newName = result.fileName ?? target.name;
       saveFileContent(target.id, target.content);
       setFiles((prev) => {
+        const saved = {
+          uri: result.uri!,
+          name: newName,
+          savedContent: target.content,
+          isModified: false,
+        };
         const updated = prev.map((f) =>
-          f.id === target.id
-            ? { ...f, uri: result.uri!, name: newName, isModified: false }
-            : f,
+          f.id === target.id ? { ...f, ...saved } : f,
         );
         persistTabs(updated);
         return updated;
@@ -205,7 +211,9 @@ export const useEditor = () => {
         saveFileContent(target.id, target.content);
         setFiles((prev) => {
           const updated = prev.map((f) =>
-            f.id === target.id ? { ...f, isModified: false } : f,
+            f.id === target.id
+              ? { ...f, savedContent: target.content, isModified: false }
+              : f,
           );
           persistTabs(updated);
           return updated;

@@ -9,6 +9,7 @@ export interface FileData {
   id: string;
   name: string;
   content: string;
+  savedContent?: string;
   uri: string | null;
   isModified: boolean;
 }

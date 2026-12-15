@@ -73,7 +73,11 @@ export const useEditorHistory = (
     }
 
     lastContentRef.set(activeFile.id, prevContent);
-    updateFile(activeFile.id, { content: prevContent, isModified: true });
+    const saved = activeFile.savedContent ?? "";
+    updateFile(activeFile.id, {
+      content: prevContent,
+      isModified: prevContent !== saved,
+    });
     saveFileContent(activeFile.id, prevContent);
 
     setCanUndo(stack.length > 0);
@@ -104,7 +108,11 @@ export const useEditorHistory = (
     }
 
     lastContentRef.set(activeFile.id, nextContent);
-    updateFile(activeFile.id, { content: nextContent, isModified: true });
+    const saved = activeFile.savedContent ?? "";
+    updateFile(activeFile.id, {
+      content: nextContent,
+      isModified: nextContent !== saved,
+    });
     saveFileContent(activeFile.id, nextContent);
 
     setCanUndo(true);
