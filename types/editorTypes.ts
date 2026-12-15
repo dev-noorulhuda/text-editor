@@ -91,6 +91,7 @@ export interface EditorCanvasProps {
   handleChangeText: (text: string) => void;
   handleSelectionChange: (e: TextInputSelectionChangeEvent) => void;
   onActiveLinkChange?: (url: string | null) => void;
+  onPreFocusOffset?: (offset: number) => void;
   onTapBlank: () => void;
   onReadOnlyNotice?: () => void;
 }

@@ -1,6 +1,6 @@
 import { LinkedTextLayer } from "@/components/LinkedTextLayer";
-import { colors } from "@/lib/colors";
-import { CONTENT_PADDING_TOP } from "@/lib/editorHelpers";
+import { getEditorPalette } from "@/lib/colors";
+import { CONTENT_PADDING_TOP, getOffsetFromTap } from "@/lib/editorHelpers";
 import { buzz } from "@/lib/haptics";
 import {
   findLinkAtOffset,
@@ -40,12 +40,14 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
       handleChangeText,
       handleSelectionChange,
       onActiveLinkChange,
+      onPreFocusOffset,
       onTapBlank,
       onReadOnlyNotice,
     },
     ref,
   ) => {
     const linkTappedRef = useRef(false);
+    const isFocusedRef = useRef(false);
 
     const segments = useMemo(
       () => splitTextWithLinks(normalizedContent),
@@ -90,38 +92,22 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
       }, 250);
     }, []);
 
-    const themeKey = isDark ? "dark" : "light";
-    const textColor = isDark ? colors.dark[50] : colors.white[900];
-    const placeholderColor = isDark ? colors.dark[300] : colors.white[500];
-    const linkColor = colors.link[themeKey];
-    const selectionColor = colors.selection[themeKey];
-    const invisibleInputColor = colors.invisibleText[themeKey];
-    const matchBg = colors.match[themeKey];
-    const activeMatchBg = colors.activeMatch[themeKey];
-    const lineHighlightBg = isDark
-      ? "rgba(255,255,255,0.07)"
-      : "rgba(0,0,0,0.04)";
-
+    const palette = getEditorPalette(isDark);
     const typographyStyle = {
       fontSize,
       lineHeight,
       fontFamily: resolvedFont,
       includeFontPadding: false,
     } as const;
-    const canvasPadding = {
-      left: padLeft,
-      right: 6,
-      top: CONTENT_PADDING_TOP,
-      bottom: 24,
-    };
+    const canvasPadding = { left: padLeft, right: 6, top: CONTENT_PADDING_TOP, bottom: 24 };
     const sharedLayerProps = {
       content: normalizedContent,
       runs: styledRuns,
-      textColor,
-      placeholderColor,
-      linkColor,
-      matchBg,
-      activeMatchBg,
+      textColor: palette.textColor,
+      placeholderColor: palette.placeholderColor,
+      linkColor: palette.linkColor,
+      matchBg: palette.matchBg,
+      activeMatchBg: palette.activeMatchBg,
       baseStyle: typographyStyle,
       padding: canvasPadding,
     };
@@ -130,9 +116,7 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
       <View
         onTouchEnd={(e) => {
           if (!editable) {
-            if (!linkTappedRef.current) {
-              onReadOnlyNotice?.();
-            }
+            if (!linkTappedRef.current) onReadOnlyNotice?.();
           } else if (e.target === e.currentTarget) {
             onTapBlank();
           }
@@ -149,20 +133,15 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
             onTextLayout={handleTextLayout}
             textBreakStrategy="simple"
             style={{
+              ...typographyStyle,
               position: "absolute",
               opacity: 0,
               left: padLeft,
               right: 6,
-              fontSize,
-              fontFamily: resolvedFont,
-              includeFontPadding: false,
-              lineHeight,
               pointerEvents: "none",
             }}
           >
-            {normalizedContent.endsWith("\n")
-              ? `${normalizedContent} `
-              : normalizedContent}
+            {normalizedContent.endsWith("\n") ? `${normalizedContent} ` : normalizedContent}
           </Text>
         )}
 
@@ -174,7 +153,7 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
               right: 0,
               top: highlightTop + CONTENT_PADDING_TOP,
               height: currentLineHeight,
-              backgroundColor: lineHighlightBg,
+              backgroundColor: palette.lineHighlightBg,
               pointerEvents: "none",
             }}
           />
@@ -197,7 +176,7 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
                   position: "absolute",
                   left: canvasPadding.left,
                   top: canvasPadding.top,
-                  color: placeholderColor,
+                  color: palette.placeholderColor,
                 }}
               >
                 Write something...
@@ -219,18 +198,35 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
                 paddingTop: canvasPadding.top,
                 paddingBottom: canvasPadding.bottom,
                 backgroundColor: "transparent",
-                color: needsRichOverlay ? invisibleInputColor : textColor,
+                color: needsRichOverlay ? palette.invisibleInputColor : palette.textColor,
                 flex: 1,
                 minHeight: totalHeight,
                 width: "100%",
                 textAlignVertical: "top",
               }}
-              cursorColor={textColor}
-              selectionColor={selectionColor}
+              cursorColor={palette.textColor}
+              selectionColor={palette.selectionColor}
               multiline
               scrollEnabled={false}
               value={normalizedContent}
               editable
+              onFocus={() => { isFocusedRef.current = true; }}
+              onBlur={() => { isFocusedRef.current = false; }}
+              onTouchStart={(e) => {
+                if (isFocusedRef.current || !onPreFocusOffset) return;
+                const { locationX, locationY } = e.nativeEvent;
+                onPreFocusOffset(
+                  getOffsetFromTap(
+                    normalizedContent,
+                    locationX,
+                    locationY,
+                    canvasPadding.left,
+                    canvasPadding.top,
+                    lineHeight,
+                    fontSize,
+                  ),
+                );
+              }}
               onChangeText={handleChangeText}
               onSelectionChange={handleSelection}
               textAlignVertical="top"

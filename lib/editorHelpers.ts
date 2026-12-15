@@ -30,6 +30,37 @@ export const getEstimatedCursor = (prev: string, next: string): number => {
   return delta > 0 ? diffStart + delta : diffStart;
 };
 
+export const getOffsetFromTap = (
+  content: string,
+  x: number,
+  y: number,
+  padLeft: number,
+  padTop: number,
+  lineHeight: number,
+  fontSize: number,
+): number => {
+  if (!content) return 0;
+  const lines = content.split("\n");
+  const lineIndex = Math.max(
+    0,
+    Math.min(
+      Math.floor((y - padTop) / Math.max(lineHeight, 1)),
+      lines.length - 1,
+    ),
+  );
+  let offset = 0;
+  for (let i = 0; i < lineIndex; i++) {
+    offset += (lines[i]?.length ?? 0) + 1;
+  }
+  const lineText = lines[lineIndex] ?? "";
+  const charWidth = Math.max(fontSize * 0.55, 1);
+  const col = Math.max(
+    0,
+    Math.min(Math.round((x - padLeft) / charWidth), lineText.length),
+  );
+  return offset + col;
+};
+
 export interface VisualLineInfo {
   label: string;
   start: number;

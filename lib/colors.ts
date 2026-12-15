@@ -45,3 +45,17 @@ export const colors = {
     dark: "rgba(249, 115, 22, 0.50)",
   },
 } as const;
+
+export const getEditorPalette = (isDark: boolean) => {
+  const key = isDark ? "dark" : "light";
+  return {
+    textColor: isDark ? colors.dark[50] : colors.white[900],
+    placeholderColor: isDark ? colors.dark[300] : colors.white[500],
+    linkColor: colors.link[key],
+    selectionColor: colors.selection[key],
+    invisibleInputColor: colors.invisibleText[key],
+    matchBg: colors.match[key],
+    activeMatchBg: colors.activeMatch[key],
+    lineHighlightBg: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.04)",
+  };
+};

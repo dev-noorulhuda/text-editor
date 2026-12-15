@@ -50,10 +50,7 @@ export const useEditorScroll = ({
   }, []);
 
   useEffect(() => {
-    const visibleHeight = layoutHeightRef.current || viewportHeight;
-    if (visibleHeight <= 0) return;
-
-    const timer = setTimeout(() => {
+    const scrollToCaret = () => {
       const currentVisibleHeight = layoutHeightRef.current || viewportHeight;
       if (currentVisibleHeight <= 0) return;
 
@@ -72,9 +69,15 @@ export const useEditorScroll = ({
           animated: true,
         });
       }
-    }, 60);
+    };
 
-    return () => clearTimeout(timer);
+    const t1 = setTimeout(scrollToCaret, 60);
+    const t2 = keyboardHeight > 0 ? setTimeout(scrollToCaret, 220) : null;
+
+    return () => {
+      clearTimeout(t1);
+      if (t2) clearTimeout(t2);
+    };
   }, [highlightTop, currentLineHeight, keyboardHeight, viewportHeight]);
 
   const handleScroll = useCallback(

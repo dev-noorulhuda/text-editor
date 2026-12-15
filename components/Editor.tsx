@@ -14,7 +14,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Platform,
   ScrollView,
-  TouchableOpacity,
   View,
   type DimensionValue,
   type TextInputInstance,
@@ -142,8 +141,14 @@ export const Editor = ({
     textContentHeight > viewportHeight ? textContentHeight : undefined;
 
   const focusInput = useCallback(() => {
-    if (editable) inputRef.current?.focus();
-  }, [editable]);
+    if (editable && !normalizedContent) {
+      inputRef.current?.focus();
+    }
+  }, [editable, normalizedContent]);
+
+  const handlePreFocusOffset = useCallback((offset: number) => {
+    inputRef.current?.setSelection(offset, offset);
+  }, []);
 
   const canvasElement = (
     <EditorCanvas
@@ -167,6 +172,7 @@ export const Editor = ({
       handleChangeText={handleChangeText}
       handleSelectionChange={handleSelectionChange}
       onActiveLinkChange={setActiveLinkUrl}
+      onPreFocusOffset={handlePreFocusOffset}
       onTapBlank={focusInput}
       onReadOnlyNotice={onReadOnlyNotice}
     />
@@ -179,13 +185,8 @@ export const Editor = ({
         onScroll={handleScroll}
         onLayout={handleLayout}
         scrollEventThrottle={16}
-        style={{
-          flex: 1,
-          marginBottom: Platform.OS === "ios" ? keyboardHeight : 0,
-        }}
-        contentContainerStyle={{
-          flexGrow: 1,
-        }}
+        style={{ flex: 1, marginBottom: Platform.OS === "ios" ? keyboardHeight : 0 }}
+        contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator
       >
@@ -204,19 +205,17 @@ export const Editor = ({
           }}
         >
           {showLineNumbers && (
-            <TouchableOpacity activeOpacity={1} onPress={focusInput}>
-              <EditorGutter
-                lines={lines}
-                visualLines={visualLines}
-                wordWrap={wordWrap}
-                gutterWidth={gutterWidth}
-                lineHeight={lineHeight}
-                fontSize={fontSize}
-                gutterColor={gutterColor}
-                resolvedFont={resolvedFont}
-                paddingTop={CONTENT_PADDING_TOP}
-              />
-            </TouchableOpacity>
+            <EditorGutter
+              lines={lines}
+              visualLines={visualLines}
+              wordWrap={wordWrap}
+              gutterWidth={gutterWidth}
+              lineHeight={lineHeight}
+              fontSize={fontSize}
+              gutterColor={gutterColor}
+              resolvedFont={resolvedFont}
+              paddingTop={CONTENT_PADDING_TOP}
+            />
           )}
 
           {wordWrap ? (
