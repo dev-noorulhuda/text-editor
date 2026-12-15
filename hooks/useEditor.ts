@@ -40,6 +40,8 @@ export const useEditor = () => {
   }, []);
 
   const activeFile = files.find((f) => f.id === activeFileId) ?? files[0];
+  const filesRef = useRef(files);
+  filesRef.current = files;
   const activeFileRef = useRef(activeFile);
   activeFileRef.current = activeFile;
 
@@ -87,20 +89,13 @@ export const useEditor = () => {
   const applyOpenedFile = useCallback(
     (result: FileResult) => {
       if (!result.success || result.content === undefined) return;
-      let targetId = "";
-      let contentToSave = result.content;
+      const merged = mergeOpenedFile(filesRef.current, result);
+      setFiles(merged.updated);
+      persistTabs(merged.updated);
 
-      setFiles((prev) => {
-        const merged = mergeOpenedFile(prev, result);
-        targetId = merged.targetId;
-        contentToSave = merged.content;
-        persistTabs(merged.updated);
-        return merged.updated;
-      });
-
-      if (targetId) {
-        setActiveFileId(targetId);
-        saveFileContent(targetId, contentToSave);
+      if (merged.targetId) {
+        setActiveFileId(merged.targetId);
+        saveFileContent(merged.targetId, merged.content);
       }
     },
     [setActiveFileId],

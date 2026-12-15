@@ -37,6 +37,37 @@ export const getTabsAfterClose = (
   return { updated, nextActiveId };
 };
 
+const normalizeUri = (uri: string): string => {
+  try {
+    return decodeURIComponent(uri).replace(/\/+$/, "");
+  } catch {
+    return uri.replace(/\/+$/, "");
+  }
+};
+
+const findExistingTab = (
+  prev: FileData[],
+  uri: string | null,
+  name: string,
+  content: string,
+): FileData | undefined => {
+  if (uri) {
+    const normalized = normalizeUri(uri);
+    const byUri = prev.find((f) => f.uri && normalizeUri(f.uri) === normalized);
+    if (byUri) return byUri;
+  }
+  if (name !== "Untitled") {
+    const lowerName = name.toLowerCase();
+    return prev.find(
+      (f) =>
+        f.uri !== null &&
+        f.name.toLowerCase() === lowerName &&
+        f.content === content,
+    );
+  }
+  return undefined;
+};
+
 export const mergeOpenedFile = (
   prev: FileData[],
   result: FileResult,
@@ -45,18 +76,16 @@ export const mergeOpenedFile = (
   const uri = result.uri ?? null;
   const name = result.fileName ?? "Untitled";
 
-  if (uri) {
-    const existing = prev.find((f) => f.uri === uri);
-    if (existing) {
-      const updated = prev.map((f) =>
-        f.id === existing.id && !f.isModified ? { ...f, content, name } : f,
-      );
-      return {
-        updated,
-        targetId: existing.id,
-        content: existing.isModified ? existing.content : content,
-      };
-    }
+  const existing = findExistingTab(prev, uri, name, content);
+  if (existing) {
+    const updated = prev.map((f) =>
+      f.id === existing.id && !f.isModified ? { ...f, content, name } : f,
+    );
+    return {
+      updated,
+      targetId: existing.id,
+      content: existing.isModified ? existing.content : content,
+    };
   }
 
   const newId = generateId();

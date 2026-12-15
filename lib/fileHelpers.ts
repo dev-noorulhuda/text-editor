@@ -3,10 +3,14 @@ import type { FileResult } from "@/types/editorTypes";
 import { textEncode } from "@borewit/text-codec";
 import { File, FileMode, Paths } from "expo-file-system";
 import { readAsStringAsync, writeAsStringAsync } from "expo-file-system/legacy";
+import { TurboModuleRegistry } from "react-native";
 
 type DocumentPickerModule = typeof import("@react-native-documents/picker");
 
 const loadDocumentPicker = (): DocumentPickerModule | null => {
+  if (!TurboModuleRegistry.get("RNDocumentPicker")) {
+    return null;
+  }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require("@react-native-documents/picker") as DocumentPickerModule;

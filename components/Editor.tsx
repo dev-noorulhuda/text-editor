@@ -12,6 +12,7 @@ import { resolveFontFamily } from "@/lib/fontHelpers";
 import type { EditorProps } from "@/types/editorTypes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Platform,
   ScrollView,
   TouchableOpacity,
   View,
@@ -180,7 +181,10 @@ export const Editor = ({
         onScroll={handleScroll}
         onLayout={handleLayout}
         scrollEventThrottle={16}
-        style={{ flex: 1, marginBottom: keyboardHeight }}
+        style={{
+          flex: 1,
+          marginBottom: Platform.OS === "ios" ? keyboardHeight : 0,
+        }}
         contentContainerStyle={{
           flexGrow: 1,
         }}

@@ -4,8 +4,10 @@ import { Appearance } from "react-native";
 const SETTINGS_FILE = "settings.json";
 
 export type FontFamily = "monospace" | "system" | "serif";
+export type ThemePreference = "system" | "dark" | "light";
 
 export interface AppSettings {
+  theme: ThemePreference;
   colorScheme: "light" | "dark";
   isEditable: boolean;
   fontSize: number;
@@ -22,7 +24,12 @@ export const getSystemColorScheme = (): "light" | "dark" => {
   return Appearance.getColorScheme() === "dark" ? "dark" : "light";
 };
 
+export const resolveTheme = (theme: ThemePreference): "light" | "dark" => {
+  return theme === "system" ? getSystemColorScheme() : theme;
+};
+
 const DEFAULTS: AppSettings = {
+  theme: "system",
   colorScheme: "light",
   isEditable: true,
   fontSize: 16,
@@ -35,17 +42,41 @@ const DEFAULTS: AppSettings = {
   clearSessionOnRestart: false,
 };
 
+type LegacySettings = Partial<AppSettings> & { followSystemTheme?: boolean };
+
+const migrateTheme = (data: LegacySettings): ThemePreference => {
+  if (
+    data.theme === "system" ||
+    data.theme === "dark" ||
+    data.theme === "light"
+  ) {
+    return data.theme;
+  }
+  if (
+    data.followSystemTheme === false &&
+    (data.colorScheme === "dark" || data.colorScheme === "light")
+  ) {
+    return data.colorScheme;
+  }
+  return "system";
+};
+
 export const loadSettings = (): AppSettings => {
-  const systemTheme = getSystemColorScheme();
   const initialDefaults: AppSettings = {
     ...DEFAULTS,
-    colorScheme: systemTheme,
+    colorScheme: getSystemColorScheme(),
   };
   try {
     const file = new File(Paths.document, SETTINGS_FILE);
     if (file.exists) {
-      const data = JSON.parse(file.textSync()) as Partial<AppSettings>;
-      return { ...initialDefaults, ...data };
+      const data = JSON.parse(file.textSync()) as LegacySettings;
+      const theme = migrateTheme(data);
+      return {
+        ...initialDefaults,
+        ...data,
+        theme,
+        colorScheme: resolveTheme(theme),
+      };
     }
   } catch {
     // ignore

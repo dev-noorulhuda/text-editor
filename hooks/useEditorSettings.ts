@@ -1,7 +1,9 @@
 import {
   loadSettings,
+  resolveTheme,
   saveSettings,
   type FontFamily,
+  type ThemePreference,
 } from "@/lib/settingsStore";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,9 +16,7 @@ export const useEditorSettings = () => {
   const [fontFamily, setFontFamily] = useState<FontFamily>(
     saved.current.fontFamily ?? "system",
   );
-  const [colorScheme, setColorScheme] = useState<"light" | "dark">(
-    saved.current.colorScheme,
-  );
+  const [theme, setTheme] = useState<ThemePreference>(saved.current.theme);
   const [highlightLine, setHighlightLine] = useState(
     saved.current.highlightLine,
   );
@@ -32,9 +32,12 @@ export const useEditorSettings = () => {
     saved.current.clearSessionOnRestart ?? false,
   );
 
+  const colorScheme = resolveTheme(theme);
+
   useEffect(() => {
     saveSettings({
-      colorScheme,
+      theme,
+      colorScheme: resolveTheme(theme),
       isEditable,
       fontSize,
       fontFamily,
@@ -46,7 +49,7 @@ export const useEditorSettings = () => {
       clearSessionOnRestart,
     });
   }, [
-    colorScheme,
+    theme,
     isEditable,
     fontSize,
     fontFamily,
@@ -61,6 +64,7 @@ export const useEditorSettings = () => {
   useFocusEffect(
     useCallback(() => {
       const fresh = loadSettings();
+      setTheme(fresh.theme);
       setHighlightLine(fresh.highlightLine);
       setShowLineNumbers(fresh.showLineNumbers);
       setWordWrap(fresh.wordWrap ?? false);
@@ -76,6 +80,7 @@ export const useEditorSettings = () => {
     isEditable,
     fontSize,
     fontFamily,
+    theme,
     colorScheme,
     highlightLine,
     showLineNumbers,
@@ -93,7 +98,8 @@ export const useEditorSettings = () => {
       [],
     ),
     toggleColorScheme: useCallback(
-      () => setColorScheme((prev) => (prev === "dark" ? "light" : "dark")),
+      () =>
+        setTheme((prev) => (resolveTheme(prev) === "dark" ? "light" : "dark")),
       [],
     ),
     toggleHighlightLine: useCallback(

@@ -1,10 +1,18 @@
 import { AboutSettingsCard } from "@/components/AboutSettingsCard";
+import { AppearanceSettingsCard } from "@/components/AppearanceSettingsCard";
 import { EdgeSpacingModal } from "@/components/EdgeSpacingModal";
 import { FontFamilyModal } from "@/components/FontFamilyModal";
 import { FontSettingsCard } from "@/components/FontSettingsCard";
 import { SettingRow } from "@/components/SettingRow";
+import { ThemeModal } from "@/components/ThemeModal";
 import { colors } from "@/lib/colors";
-import { loadSettings, saveSettings } from "@/lib/settingsStore";
+import {
+  loadSettings,
+  resolveTheme,
+  saveSettings,
+  type AppSettings,
+  type ThemePreference,
+} from "@/lib/settingsStore";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useColorScheme } from "nativewind";
@@ -19,27 +27,34 @@ export default function SettingsScreen() {
   const isDark = colorScheme === "dark";
 
   const [settings, setSettings] = useState(loadSettings);
+  const [showThemeModal, setShowThemeModal] = useState(false);
   const [showSpacingModal, setShowSpacingModal] = useState(false);
   const [showFontFamilyModal, setShowFontFamilyModal] = useState(false);
   const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const updateFields = useCallback((patch: Partial<AppSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      if (saveTimeout.current) clearTimeout(saveTimeout.current);
+      saveTimeout.current = setTimeout(() => saveSettings(next), 200);
+      return next;
+    });
+  }, []);
+
   const update = useCallback(
-    <K extends keyof typeof settings>(key: K, value: (typeof settings)[K]) => {
-      setSettings((prev) => {
-        const next = { ...prev, [key]: value };
-        if (saveTimeout.current) clearTimeout(saveTimeout.current);
-        saveTimeout.current = setTimeout(() => saveSettings(next), 200);
-        return next;
-      });
+    <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
+      updateFields({ [key]: value } as Partial<AppSettings>);
     },
-    [],
+    [updateFields],
   );
 
-  const handleToggleTheme = useCallback(() => {
-    const next = isDark ? "light" : "dark";
-    setColorScheme(next);
-    update("colorScheme", next);
-  }, [isDark, setColorScheme, update]);
+  const handleConfirmTheme = useCallback(
+    (theme: ThemePreference) => {
+      setColorScheme(theme);
+      updateFields({ theme, colorScheme: resolveTheme(theme) });
+    },
+    [setColorScheme, updateFields],
+  );
 
   const bg = isDark ? "bg-dark-500" : "bg-white-100";
   const headerBg = isDark ? "bg-dark-600" : "bg-white-200";
@@ -66,58 +81,19 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView className="flex-1 px-4 py-4">
-        {/* Section 1: Appearance */}
-        <View className={`rounded-lg border p-4 mb-4 ${cardBg} ${cardBorder}`}>
-          <Text
-            className={`text-xs font-semibold uppercase mb-3 ${textSecondary}`}
-          >
-            Appearance
-          </Text>
-
-          <SettingRow
-            icon={
-              <MaterialIcons
-                name={isDark ? "dark-mode" : "light-mode"}
-                size={22}
-                color={iconColor}
-              />
-            }
-            label="Dark theme"
-            description="Use dark background and high-contrast text"
-            isDark={isDark}
-            enabled={isDark}
-            onToggle={handleToggleTheme}
-          />
-
-          <SettingRow
-            icon={
-              <MaterialIcons
-                name="format-list-numbered"
-                size={22}
-                color={iconColor}
-              />
-            }
-            label="Show line numbers"
-            description="Displays line numbers in the left gutter"
-            isDark={isDark}
-            enabled={settings.showLineNumbers}
-            onToggle={() =>
-              update("showLineNumbers", !settings.showLineNumbers)
-            }
-          />
-
-          <SettingRow
-            icon={
-              <MaterialIcons name="highlight" size={22} color={iconColor} />
-            }
-            label="Highlight current line"
-            description="Shows a subtle background on the line where cursor is"
-            isDark={isDark}
-            enabled={settings.highlightLine}
-            onToggle={() => update("highlightLine", !settings.highlightLine)}
-            isLast
-          />
-        </View>
+        <AppearanceSettingsCard
+          isDark={isDark}
+          theme={settings.theme}
+          showLineNumbers={settings.showLineNumbers}
+          highlightLine={settings.highlightLine}
+          onThemePress={() => setShowThemeModal(true)}
+          onToggleLineNumbers={() =>
+            update("showLineNumbers", !settings.showLineNumbers)
+          }
+          onToggleHighlightLine={() =>
+            update("highlightLine", !settings.highlightLine)
+          }
+        />
 
         {/* Section 2: Font Settings */}
         <FontSettingsCard
@@ -203,6 +179,15 @@ export default function SettingsScreen() {
         {/* Section 4: About */}
         <AboutSettingsCard isDark={isDark} />
       </ScrollView>
+
+      {/* Theme Modal */}
+      <ThemeModal
+        visible={showThemeModal}
+        value={settings.theme}
+        isDark={isDark}
+        onClose={() => setShowThemeModal(false)}
+        onConfirm={handleConfirmTheme}
+      />
 
       {/* Edge Spacing Modal */}
       <EdgeSpacingModal
