@@ -13,12 +13,14 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "-": "^0.0.1-security.1",
     "@borewit/text-codec": "^0.2.2",
     "@expo/vector-icons": "^15.0.3",
     "@react-native-documents/picker": "^12.0.2",
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
+    "eas-cli": "^28.4.1",
     "expo": "^58.0.26",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.21",
@@ -33,6 +35,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
+    "g": "^2.0.1",
     "nativewind": "^4.2.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
