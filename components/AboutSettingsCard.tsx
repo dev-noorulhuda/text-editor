@@ -50,7 +50,11 @@ export const AboutSettingsCard = ({ isDark }: AboutSettingsCardProps) => {
             </Text>
           </View>
         </View>
-        <View className="px-2.5 py-1 rounded bg-dark-500/10 dark:bg-white-500/10">
+        <View
+          className={`px-2.5 py-1 rounded ${
+            isDark ? "bg-white-500/10" : "bg-dark-500/10"
+          }`}
+        >
           <Text className={`text-xs font-bold ${textPrimary}`}>
             v{version}
           </Text>

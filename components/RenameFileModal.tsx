@@ -128,7 +128,11 @@ export const RenameFileModal = ({
                 className={`rounded-lg border px-3 py-2.5 text-sm ${inputBg} ${cardBorder} ${textPrimary}`}
               />
               {error ? (
-                <Text className="text-xs text-red-500 dark:text-red-400 mt-1.5">
+                <Text
+                  className={`text-xs mt-1.5 ${
+                    isDark ? "text-red-400" : "text-red-500"
+                  }`}
+                >
                   {error}
                 </Text>
               ) : null}

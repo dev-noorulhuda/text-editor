@@ -1,5 +1,5 @@
+import { AppThemeProvider, useAppTheme } from "@/hooks/useAppTheme";
 import { colors } from "@/lib/colors";
-import { loadSettings } from "@/lib/settingsStore";
 import {
   DarkTheme,
   DefaultTheme,
@@ -8,33 +8,13 @@ import {
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { useColorScheme } from "nativewind";
 import { useEffect, useMemo } from "react";
-import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
 
-export default function RootLayout() {
-  const { colorScheme, setColorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+function RootNavigator() {
+  const { isDark } = useAppTheme();
   const bg = isDark ? colors.dark[500] : colors.white[100];
-
-  useEffect(() => {
-    const syncTheme = () => {
-      const settings = loadSettings();
-      setColorScheme(settings.theme);
-    };
-
-    syncTheme();
-
-    const appStateSub = AppState.addEventListener("change", (state) => {
-      if (state === "active") syncTheme();
-    });
-
-    return () => {
-      appStateSub.remove();
-    };
-  }, [setColorScheme]);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(bg);
@@ -67,5 +47,13 @@ export default function RootLayout() {
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AppThemeProvider>
+      <RootNavigator />
+    </AppThemeProvider>
   );
 }

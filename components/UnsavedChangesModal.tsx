@@ -90,7 +90,11 @@ export const UnsavedChangesModal = ({
             className={`flex-row items-center justify-between mt-2 pt-3 border-t ${cardBorder}`}
           >
             <TouchableOpacity onPress={handleDiscard} className="py-2 px-3">
-              <Text className="text-sm font-medium text-red-500 dark:text-red-400">
+              <Text
+                className={`text-sm font-medium ${
+                  isDark ? "text-red-400" : "text-red-500"
+                }`}
+              >
                 Close Anyway
               </Text>
             </TouchableOpacity>

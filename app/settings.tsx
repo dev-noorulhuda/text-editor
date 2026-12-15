@@ -5,17 +5,16 @@ import { FontFamilyModal } from "@/components/FontFamilyModal";
 import { FontSettingsCard } from "@/components/FontSettingsCard";
 import { SettingRow } from "@/components/SettingRow";
 import { ThemeModal } from "@/components/ThemeModal";
+import { useAppTheme } from "@/hooks/useAppTheme";
 import { colors } from "@/lib/colors";
 import {
   loadSettings,
-  resolveTheme,
   saveSettings,
   type AppSettings,
   type ThemePreference,
 } from "@/lib/settingsStore";
 import { Feather, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useColorScheme } from "nativewind";
 import { useCallback, useRef, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,8 +22,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { buzz } from "@/lib/haptics";
 
 export default function SettingsScreen() {
-  const { colorScheme, setColorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark, theme, setTheme } = useAppTheme();
 
   const [settings, setSettings] = useState(loadSettings);
   const [showThemeModal, setShowThemeModal] = useState(false);
@@ -49,11 +47,15 @@ export default function SettingsScreen() {
   );
 
   const handleConfirmTheme = useCallback(
-    (theme: ThemePreference) => {
-      setColorScheme(theme);
-      updateFields({ theme, colorScheme: resolveTheme(theme) });
+    (nextTheme: ThemePreference) => {
+      if (saveTimeout.current) {
+        clearTimeout(saveTimeout.current);
+        saveTimeout.current = null;
+      }
+      setTheme(nextTheme);
+      setSettings((prev) => ({ ...prev, theme: nextTheme }));
     },
-    [setColorScheme, updateFields],
+    [setTheme],
   );
 
   const bg = isDark ? "bg-dark-500" : "bg-white-100";
@@ -83,7 +85,7 @@ export default function SettingsScreen() {
       <ScrollView className="flex-1 px-4 py-4">
         <AppearanceSettingsCard
           isDark={isDark}
-          theme={settings.theme}
+          theme={theme}
           showLineNumbers={settings.showLineNumbers}
           highlightLine={settings.highlightLine}
           onThemePress={() => setShowThemeModal(true)}
@@ -183,7 +185,7 @@ export default function SettingsScreen() {
       {/* Theme Modal */}
       <ThemeModal
         visible={showThemeModal}
-        value={settings.theme}
+        value={theme}
         isDark={isDark}
         onClose={() => setShowThemeModal(false)}
         onConfirm={handleConfirmTheme}

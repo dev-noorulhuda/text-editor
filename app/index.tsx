@@ -5,6 +5,7 @@ import { RenameFileModal } from "@/components/RenameFileModal";
 import { Snackbar } from "@/components/Snackbar";
 import { Tabs } from "@/components/Tabs";
 import { UnsavedChangesModal } from "@/components/UnsavedChangesModal";
+import { useAppTheme } from "@/hooks/useAppTheme";
 import { useEditor } from "@/hooks/useEditor";
 import { useFindReplace } from "@/hooks/useFindReplace";
 import { useSnackbar } from "@/hooks/useSnackbar";
@@ -14,14 +15,12 @@ import { detectLanguage } from "@/lib/languageRegistry";
 import type { TabFile } from "@/types/editorTypes";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { useColorScheme } from "nativewind";
 import { useCallback, useState } from "react";
 import { Clipboard, Keyboard, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function EditorScreen() {
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark } = useAppTheme();
   const editor = useEditor();
   const { snackbar, showNotice, showReadOnlyNotice } = useSnackbar();
 
