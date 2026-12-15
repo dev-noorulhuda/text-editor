@@ -31,6 +31,7 @@ export const Editor = ({
   showLineNumbers,
   wordWrap = false,
   currentLine,
+  jumpSeq = 0,
   autoFocus,
   searchMatches,
   activeMatchIndex,
@@ -41,9 +42,11 @@ export const Editor = ({
   const lineHeight = Math.round(fontSize * LINE_HEIGHT_RATIO);
   const inputRef = useRef<TextInputInstance>(null);
   const [activeLine, setActiveLine] = useState(currentLine);
+  const [prevJumpSeq, setPrevJumpSeq] = useState(jumpSeq);
   const [activeLinkUrl, setActiveLinkUrl] = useState<string | null>(null);
 
-  if (currentLine !== activeLine) {
+  if (jumpSeq !== prevJumpSeq) {
+    setPrevJumpSeq(jumpSeq);
     setActiveLine(currentLine);
   }
 
@@ -64,10 +67,13 @@ export const Editor = ({
     [normalizedContent],
   );
 
-  const handleSelection = (line: number) => {
-    setActiveLine(line);
-    onSelectionChange(line);
-  };
+  const handleSelection = useCallback(
+    (line: number) => {
+      setActiveLine(line);
+      onSelectionChange?.(line);
+    },
+    [onSelectionChange],
+  );
 
   const {
     visualLines,
@@ -112,17 +118,12 @@ export const Editor = ({
   const horizontalPadding = showLineNumbers
     ? (edgeSpacing ?? 0)
     : Math.max(edgeSpacing ?? 0, 12);
-
   const availableCanvasWidth = Math.max(
     0,
-    viewportWidth -
-      horizontalPadding * 2 -
-      (showLineNumbers ? gutterWidth : 0),
+    viewportWidth - horizontalPadding * 2 - (showLineNumbers ? gutterWidth : 0),
   );
-
-  const charEstimate = Math.ceil(fontSize * 0.65);
-  const textContentWidth = maxLineLength * charEstimate + padLeft + 20;
-
+  const textContentWidth =
+    maxLineLength * Math.ceil(fontSize * 0.65) + padLeft + 20;
   const isWiderThanAvailable =
     !wordWrap && textContentWidth > availableCanvasWidth;
   const canvasWidth: DimensionValue = isWiderThanAvailable
@@ -130,18 +131,15 @@ export const Editor = ({
     : wordWrap
       ? "100%"
       : availableCanvasWidth;
-
   const gutterColor = isDark ? colors.dark[300] : colors.white[500];
   const resolvedFont = resolveFontFamily(fontFamily);
-
   const rowCount = Math.max(
     wordWrap && visualLines.length > 0 ? visualLines.length : 0,
     lines.length,
   );
-  const textContentHeight =
-    CONTENT_PADDING_TOP + rowCount * lineHeight + 24;
-  const isTallerThanViewport = textContentHeight > viewportHeight;
-  const totalHeight = isTallerThanViewport ? textContentHeight : undefined;
+  const textContentHeight = CONTENT_PADDING_TOP + rowCount * lineHeight + 24;
+  const totalHeight =
+    textContentHeight > viewportHeight ? textContentHeight : undefined;
 
   const focusInput = useCallback(() => {
     if (editable) inputRef.current?.focus();

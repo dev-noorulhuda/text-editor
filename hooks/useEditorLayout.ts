@@ -47,6 +47,7 @@ export const useEditorLayout = ({
     (e: TextInputSelectionChangeEvent) => {
       const { start } = e.nativeEvent.selection;
       setCursorOffset(start);
+      if (start > contentRef.current.length) return;
       const line = getLineFromOffset(contentRef.current, start);
       onSelectionChange(line);
     },

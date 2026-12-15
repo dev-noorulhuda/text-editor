@@ -53,11 +53,12 @@ export interface EditorProps {
   showLineNumbers: boolean;
   wordWrap?: boolean;
   currentLine: number;
+  jumpSeq?: number;
   autoFocus?: boolean;
   searchMatches?: SearchMatch[];
   activeMatchIndex?: number;
   onChangeText: (text: string) => void;
-  onSelectionChange: (line: number) => void;
+  onSelectionChange?: (line: number) => void;
   onReadOnlyNotice?: () => void;
 }
 

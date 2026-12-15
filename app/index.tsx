@@ -24,25 +24,19 @@ export default function EditorScreen() {
   const editor = useEditor();
   const { snackbar, showNotice, showReadOnlyNotice } = useSnackbar();
 
-  const [prevActiveFileId, setPrevActiveFileId] = useState(editor.activeFileId);
-  const [currentLine, setCurrentLine] = useState(1);
+  const [jumpTarget, setJumpTarget] = useState({ line: 1, seq: 0 });
   const [copied, setCopied] = useState(false);
   const [renameVisible, setRenameVisible] = useState(false);
 
-  if (editor.activeFileId !== prevActiveFileId) {
-    setPrevActiveFileId(editor.activeFileId);
-    setCurrentLine(1);
-  }
-
-  const handleSelectionChange = useCallback((line: number) => {
-    setCurrentLine(line);
+  const handleJumpToLine = useCallback((line: number) => {
+    setJumpTarget((prev) => ({ line, seq: prev.seq + 1 }));
   }, []);
 
   const find = useFindReplace({
     content: editor.activeFile?.content ?? "",
     isEditable: editor.isEditable,
     onContentChange: editor.handleContentChange,
-    onJumpToLine: handleSelectionChange,
+    onJumpToLine: handleJumpToLine,
     onReadOnlyNotice: showReadOnlyNotice,
     onNotify: showNotice,
   });
@@ -66,8 +60,8 @@ export default function EditorScreen() {
 
   const handleClear = useCallback(() => {
     editor.handleContentChange("");
-    setCurrentLine(1);
-  }, [editor]);
+    handleJumpToLine(1);
+  }, [editor, handleJumpToLine]);
 
   const handleToggleEditable = useCallback(() => {
     if (editor.isEditable) Keyboard.dismiss();
@@ -198,12 +192,12 @@ export default function EditorScreen() {
         highlightLine={editor.highlightLine}
         showLineNumbers={editor.showLineNumbers}
         wordWrap={editor.wordWrap}
-        currentLine={currentLine}
+        currentLine={jumpTarget.line}
+        jumpSeq={jumpTarget.seq}
         autoFocus={editor.openKeyboardAtStart}
         searchMatches={find.matches}
         activeMatchIndex={find.activeIndex}
         onChangeText={editor.handleContentChange}
-        onSelectionChange={handleSelectionChange}
         onReadOnlyNotice={showReadOnlyNotice}
       />
 

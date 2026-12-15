@@ -64,9 +64,7 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
     );
 
     useEffect(() => {
-      if (!hasLinks || !editable) {
-        onActiveLinkChange?.(null);
-      }
+      if (!hasLinks || !editable) onActiveLinkChange?.(null);
     }, [hasLinks, editable, onActiveLinkChange]);
 
     const handleSelection = useCallback(
@@ -74,11 +72,11 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
         handleSelectionChange(e);
         if (!onActiveLinkChange) return;
         const { start, end } = e.nativeEvent.selection;
-        if (start === end && hasLinks) {
-          onActiveLinkChange(findLinkAtOffset(normalizedContent, start));
-        } else {
-          onActiveLinkChange(null);
-        }
+        onActiveLinkChange(
+          start === end && hasLinks
+            ? findLinkAtOffset(normalizedContent, start)
+            : null,
+        );
       },
       [handleSelectionChange, onActiveLinkChange, hasLinks, normalizedContent],
     );
@@ -115,6 +113,17 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
       right: 6,
       top: CONTENT_PADDING_TOP,
       bottom: 24,
+    };
+    const sharedLayerProps = {
+      content: normalizedContent,
+      runs: styledRuns,
+      textColor,
+      placeholderColor,
+      linkColor,
+      matchBg,
+      activeMatchBg,
+      baseStyle: typographyStyle,
+      padding: canvasPadding,
     };
 
     return (
@@ -174,33 +183,29 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
         {!editable ? (
           <LinkedTextLayer
             mode="readonly"
-            content={normalizedContent}
-            runs={styledRuns}
-            textColor={textColor}
-            placeholderColor={placeholderColor}
-            linkColor={linkColor}
-            matchBg={matchBg}
-            activeMatchBg={activeMatchBg}
-            baseStyle={typographyStyle}
-            padding={canvasPadding}
+            {...sharedLayerProps}
             totalHeight={totalHeight}
             onLinkPress={handleLinkPress}
           />
         ) : (
           <>
+            {!normalizedContent && (
+              <Text
+                pointerEvents="none"
+                style={{
+                  ...typographyStyle,
+                  position: "absolute",
+                  left: canvasPadding.left,
+                  top: canvasPadding.top,
+                  color: placeholderColor,
+                }}
+              >
+                Write something...
+              </Text>
+            )}
+
             {needsRichOverlay && (
-              <LinkedTextLayer
-                mode="backdrop"
-                content={normalizedContent}
-                runs={styledRuns}
-                textColor={textColor}
-                placeholderColor={placeholderColor}
-                linkColor={linkColor}
-                matchBg={matchBg}
-                activeMatchBg={activeMatchBg}
-                baseStyle={typographyStyle}
-                padding={canvasPadding}
-              />
+              <LinkedTextLayer mode="backdrop" {...sharedLayerProps} />
             )}
 
             <TextInput
@@ -228,8 +233,6 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
               editable
               onChangeText={handleChangeText}
               onSelectionChange={handleSelection}
-              placeholder="Write something..."
-              placeholderTextColor={placeholderColor}
               textAlignVertical="top"
               underlineColorAndroid="transparent"
               autoCapitalize="none"
