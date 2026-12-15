@@ -50,25 +50,32 @@ export const useEditorScroll = ({
   }, []);
 
   useEffect(() => {
-    const visibleHeight = layoutHeightRef.current;
+    const visibleHeight = layoutHeightRef.current || viewportHeight;
     if (visibleHeight <= 0) return;
 
-    const lineTop = highlightTop + CONTENT_PADDING_TOP;
-    const lineBottom = lineTop + currentLineHeight + 24;
-    const scrollY = scrollYRef.current;
+    const timer = setTimeout(() => {
+      const currentVisibleHeight = layoutHeightRef.current || viewportHeight;
+      if (currentVisibleHeight <= 0) return;
 
-    if (lineBottom > scrollY + visibleHeight) {
-      scrollViewRef.current?.scrollTo({
-        y: Math.max(0, lineBottom - visibleHeight + 20),
-        animated: true,
-      });
-    } else if (lineTop < scrollY) {
-      scrollViewRef.current?.scrollTo({
-        y: Math.max(0, lineTop - 20),
-        animated: true,
-      });
-    }
-  }, [highlightTop, currentLineHeight, keyboardHeight]);
+      const lineTop = highlightTop + CONTENT_PADDING_TOP;
+      const lineBottom = lineTop + currentLineHeight + 24;
+      const scrollY = scrollYRef.current;
+
+      if (lineBottom > scrollY + currentVisibleHeight) {
+        scrollViewRef.current?.scrollTo({
+          y: Math.max(0, lineBottom - currentVisibleHeight + 20),
+          animated: true,
+        });
+      } else if (lineTop < scrollY) {
+        scrollViewRef.current?.scrollTo({
+          y: Math.max(0, lineTop - 20),
+          animated: true,
+        });
+      }
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [highlightTop, currentLineHeight, keyboardHeight, viewportHeight]);
 
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
