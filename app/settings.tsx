@@ -1,5 +1,6 @@
 import { AboutSettingsCard } from "@/components/AboutSettingsCard";
 import { AppearanceSettingsCard } from "@/components/AppearanceSettingsCard";
+import { ClearSessionModal } from "@/components/ClearSessionModal";
 import { EdgeSpacingModal } from "@/components/EdgeSpacingModal";
 import { FontFamilyModal } from "@/components/FontFamilyModal";
 import { FontSettingsCard } from "@/components/FontSettingsCard";
@@ -28,6 +29,7 @@ export default function SettingsScreen() {
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showSpacingModal, setShowSpacingModal] = useState(false);
   const [showFontFamilyModal, setShowFontFamilyModal] = useState(false);
+  const [showClearSessionModal, setShowClearSessionModal] = useState(false);
   const saveTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const updateFields = useCallback((patch: Partial<AppSettings>) => {
@@ -171,9 +173,13 @@ export default function SettingsScreen() {
             description="Start with a fresh empty tab on launch instead of restoring text"
             isDark={isDark}
             enabled={settings.clearSessionOnRestart}
-            onToggle={() =>
-              update("clearSessionOnRestart", !settings.clearSessionOnRestart)
-            }
+            onToggle={() => {
+              if (settings.clearSessionOnRestart) {
+                update("clearSessionOnRestart", false);
+              } else {
+                setShowClearSessionModal(true);
+              }
+            }}
             isLast
           />
         </View>
@@ -207,6 +213,17 @@ export default function SettingsScreen() {
         isDark={isDark}
         onClose={() => setShowFontFamilyModal(false)}
         onConfirm={(family) => update("fontFamily", family)}
+      />
+
+      {/* Clear Session Confirmation Modal */}
+      <ClearSessionModal
+        visible={showClearSessionModal}
+        isDark={isDark}
+        onCancel={() => setShowClearSessionModal(false)}
+        onConfirm={() => {
+          setShowClearSessionModal(false);
+          update("clearSessionOnRestart", true);
+        }}
       />
     </SafeAreaView>
   );

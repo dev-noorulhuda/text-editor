@@ -11,8 +11,11 @@ export const generateId = (): string => {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 };
 
+let tabsDirReady = false;
+
 const ensureTabsDirectory = (): Directory => {
   const dir = new Directory(Paths.document, TABS_DIR);
+  if (tabsDirReady) return dir;
   try {
     const file = new File(Paths.document, TABS_DIR);
     if (file.exists) {
@@ -33,6 +36,7 @@ const ensureTabsDirectory = (): Directory => {
     if (!dir.exists) {
       dir.create({ intermediates: true, idempotent: true });
     }
+    tabsDirReady = true;
   } catch {
     // ignore
   }

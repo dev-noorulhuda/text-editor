@@ -11,7 +11,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ScrollView,
   TouchableOpacity,
+  View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
 
@@ -30,6 +32,7 @@ export const Tabs = ({
   const dragTranslateX = useSharedValue(0);
   const tabLayouts = useSharedValue<TabLayoutRect[]>([]);
   const layoutsRef = useRef<TabLayoutRect[]>([]);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     if (layoutsRef.current.length > files.length) {
@@ -66,40 +69,19 @@ export const Tabs = ({
     [onReorder],
   );
 
+  const barBg = isDark ? "bg-dark-500" : "bg-white-200";
+  const dividerBorder = isDark ? "border-dark-400" : "border-white-300";
+
   return (
-    <ScrollView
-      horizontal
-      scrollEnabled={!isDragging}
-      showsHorizontalScrollIndicator={false}
-      className={`${isDark ? "bg-dark-500" : "bg-white-200"}`}
-    >
-      {files.map((file, index) => (
-        <DraggableTabItem
-          key={file.id}
-          file={file}
-          index={index}
-          tabCount={files.length}
-          isActive={file.id === activeFileId}
-          isDark={isDark}
-          dragIndex={dragIndex}
-          hoverIndex={hoverIndex}
-          dragTranslateX={dragTranslateX}
-          tabLayouts={tabLayouts}
-          onLayoutTab={handleLayoutTab}
-          onSelect={onSelect}
-          onClose={onClose}
-          onDragStart={handleDragStart}
-          onHoverSwap={handleHoverSwap}
-          onDragEnd={handleDragEnd}
-        />
-      ))}
+    <View className={`flex-row items-center ${barBg}`}>
       <TouchableOpacity
         onPress={() => {
           buzz();
           onNew();
+          scrollViewRef.current?.scrollTo({ x: 0, animated: true });
         }}
         hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        className="h-9 px-4 justify-center items-center"
+        className={`h-9 px-3.5 justify-center items-center border-r ${dividerBorder}`}
       >
         <Feather
           name="plus"
@@ -107,6 +89,34 @@ export const Tabs = ({
           color={isDark ? colors.dark[300] : colors.white[600]}
         />
       </TouchableOpacity>
-    </ScrollView>
+      <ScrollView
+        ref={scrollViewRef}
+        horizontal
+        scrollEnabled={!isDragging}
+        showsHorizontalScrollIndicator={false}
+        className="flex-1"
+      >
+        {files.map((file, index) => (
+          <DraggableTabItem
+            key={file.id}
+            file={file}
+            index={index}
+            tabCount={files.length}
+            isActive={file.id === activeFileId}
+            isDark={isDark}
+            dragIndex={dragIndex}
+            hoverIndex={hoverIndex}
+            dragTranslateX={dragTranslateX}
+            tabLayouts={tabLayouts}
+            onLayoutTab={handleLayoutTab}
+            onSelect={onSelect}
+            onClose={onClose}
+            onDragStart={handleDragStart}
+            onHoverSwap={handleHoverSwap}
+            onDragEnd={handleDragEnd}
+          />
+        ))}
+      </ScrollView>
+    </View>
   );
 };

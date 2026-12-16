@@ -141,7 +141,7 @@ export const useEditor = () => {
       isModified: false,
     };
     setFiles((prev) => {
-      const updated = [...prev, newFile];
+      const updated = [newFile, ...prev];
       persistTabs(updated);
       return updated;
     });

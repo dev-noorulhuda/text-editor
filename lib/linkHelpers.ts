@@ -42,6 +42,9 @@ export const hasDetectedLinks = (text: string): boolean => {
 
 export const splitTextWithLinks = (text: string): TextSegment[] => {
   if (!text) return [];
+  if (!text.includes("http") && !text.includes("www.")) {
+    return [{ text, isLink: false, start: 0, end: text.length }];
+  }
 
   const segments: TextSegment[] = [];
   URL_PATTERN.lastIndex = 0;

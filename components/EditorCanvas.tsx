@@ -1,4 +1,5 @@
 import { LinkedTextLayer } from "@/components/LinkedTextLayer";
+import { useUncontrolledTextSync } from "@/hooks/useUncontrolledTextSync";
 import { getEditorPalette } from "@/lib/colors";
 import { CONTENT_PADDING_TOP, getOffsetFromTap } from "@/lib/editorHelpers";
 import { buzz } from "@/lib/haptics";
@@ -48,6 +49,11 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
   ) => {
     const linkTappedRef = useRef(false);
     const isFocusedRef = useRef(false);
+    const { setInputRef, handleLocalChangeText } = useUncontrolledTextSync(
+      normalizedContent,
+      ref,
+      handleChangeText,
+    );
 
     const segments = useMemo(
       () => splitTextWithLinks(normalizedContent),
@@ -87,10 +93,20 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
       linkTappedRef.current = true;
       buzz();
       void openUrlInBrowser(url);
-      setTimeout(() => {
-        linkTappedRef.current = false;
-      }, 250);
+      setTimeout(() => { linkTappedRef.current = false; }, 250);
     }, []);
+
+    const handleTouchStart = useCallback(
+      (e: { nativeEvent: { locationX: number; locationY: number } }) => {
+        if (isFocusedRef.current || !onPreFocusOffset) return;
+        const { locationX, locationY } = e.nativeEvent;
+        const isMono = resolvedFont === "monospace" || resolvedFont === "Menlo";
+        onPreFocusOffset(
+          getOffsetFromTap(normalizedContent, locationX, locationY, padLeft, CONTENT_PADDING_TOP, lineHeight, fontSize, isMono),
+        );
+      },
+      [onPreFocusOffset, resolvedFont, normalizedContent, padLeft, lineHeight, fontSize],
+    );
 
     const palette = getEditorPalette(isDark);
     const typographyStyle = {
@@ -189,7 +205,7 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
 
             <TextInput
               key={resolvedFont}
-              ref={ref}
+              ref={setInputRef}
               textBreakStrategy="simple"
               style={{
                 ...typographyStyle,
@@ -208,27 +224,12 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
               selectionColor={palette.selectionColor}
               multiline
               scrollEnabled={false}
-              value={normalizedContent}
+              defaultValue={normalizedContent}
               editable
               onFocus={() => { isFocusedRef.current = true; }}
               onBlur={() => { isFocusedRef.current = false; }}
-              onTouchStart={(e) => {
-                if (isFocusedRef.current || !onPreFocusOffset) return;
-                const { locationX, locationY } = e.nativeEvent;
-                onPreFocusOffset(
-                  getOffsetFromTap(
-                    normalizedContent,
-                    locationX,
-                    locationY,
-                    canvasPadding.left,
-                    canvasPadding.top,
-                    lineHeight,
-                    fontSize,
-                    resolvedFont === "monospace" || resolvedFont === "Menlo",
-                  ),
-                );
-              }}
-              onChangeText={handleChangeText}
+              onTouchStart={handleTouchStart}
+              onChangeText={handleLocalChangeText}
               onSelectionChange={handleSelection}
               textAlignVertical="top"
               underlineColorAndroid="transparent"

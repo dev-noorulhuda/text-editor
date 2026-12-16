@@ -56,7 +56,9 @@ export const useEditorLayout = ({
 
   const handleChangeText = useCallback(
     (text: string) => {
-      const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      const normalized = text.includes("\r")
+        ? text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
+        : text;
       const cursor = getEstimatedCursor(contentRef.current, normalized);
       contentRef.current = normalized;
       setCursorOffset(cursor);
