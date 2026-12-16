@@ -15,7 +15,7 @@ import { detectLanguage } from "@/lib/languageRegistry";
 import type { TabFile } from "@/types/editorTypes";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Clipboard, Keyboard, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -82,11 +82,15 @@ export default function EditorScreen() {
   const isCode = detectLanguage(editor.activeFile?.name).isCode;
   const effectiveFont =
     editor.fontFamily === "system" && isCode ? "monospace" : editor.fontFamily;
-  const tabFiles: TabFile[] = editor.files.map((f) => ({
-    id: f.id,
-    name: f.name,
-    isModified: f.isModified,
-  }));
+  const tabFiles: TabFile[] = useMemo(
+    () =>
+      editor.files.map((f) => ({
+        id: f.id,
+        name: f.name,
+        isModified: f.isModified,
+      })),
+    [editor.files],
+  );
   const canCopy = (editor.activeFile?.content?.length ?? 0) > 0;
   const iconColor = isDark ? colors.dark[200] : colors.white[600];
 

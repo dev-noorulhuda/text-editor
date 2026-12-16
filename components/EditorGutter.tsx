@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Text, View } from "react-native";
 
 interface EditorGutterProps {
@@ -13,7 +13,7 @@ interface EditorGutterProps {
   paddingTop: number;
 }
 
-export const EditorGutter = ({
+export const EditorGutter = memo(({
   lines,
   visualLines,
   wordWrap,
@@ -91,4 +91,6 @@ export const EditorGutter = ({
       ))}
     </View>
   );
-};
+});
+
+EditorGutter.displayName = "EditorGutter";
