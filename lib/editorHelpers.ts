@@ -30,6 +30,13 @@ export const getEstimatedCursor = (prev: string, next: string): number => {
   return delta > 0 ? diffStart + delta : diffStart;
 };
 
+const getCharWidthFactor = (ch: string): number => {
+  if ("ilIjtfr.,;:'`|! ".includes(ch)) return 0.3;
+  if ("mwMW@#%&_".includes(ch)) return 0.78;
+  if (ch >= "A" && ch <= "Z") return 0.62;
+  return 0.52;
+};
+
 export const getOffsetFromTap = (
   content: string,
   x: number,
@@ -38,6 +45,7 @@ export const getOffsetFromTap = (
   padTop: number,
   lineHeight: number,
   fontSize: number,
+  isMonospace = false,
 ): number => {
   if (!content) return 0;
   const lines = content.split("\n");
@@ -53,11 +61,22 @@ export const getOffsetFromTap = (
     offset += (lines[i]?.length ?? 0) + 1;
   }
   const lineText = lines[lineIndex] ?? "";
-  const charWidth = Math.max(fontSize * 0.55, 1);
-  const col = Math.max(
-    0,
-    Math.min(Math.round((x - padLeft) / charWidth), lineText.length),
-  );
+  const relX = Math.max(0, x - padLeft);
+  if (isMonospace) {
+    const col = Math.min(
+      Math.round(relX / Math.max(fontSize * 0.6, 1)),
+      lineText.length,
+    );
+    return offset + col;
+  }
+  let acc = 0;
+  let col = 0;
+  for (let i = 0; i < lineText.length; i++) {
+    const w = getCharWidthFactor(lineText[i] ?? "") * fontSize;
+    if (acc + w * 0.5 >= relX) break;
+    acc += w;
+    col++;
+  }
   return offset + col;
 };
 

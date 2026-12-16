@@ -115,6 +115,27 @@ export const mergeOpenedFile = (
   return { updated: [...prev, newFile], targetId: newId, content };
 };
 
+export const mergeOpenedFilesBatch = (
+  prev: FileData[],
+  results: FileResult[],
+): { updated: FileData[]; lastTargetId: string; savedEntries: [string, string][] } => {
+  let nextFiles = prev;
+  let lastTargetId = "";
+  const savedEntries: [string, string][] = [];
+
+  for (const result of results) {
+    if (!result.success || result.content === undefined) continue;
+    const merged = mergeOpenedFile(nextFiles, result);
+    nextFiles = merged.updated;
+    if (merged.targetId) {
+      lastTargetId = merged.targetId;
+      savedEntries.push([merged.targetId, merged.content]);
+    }
+  }
+
+  return { updated: nextFiles, lastTargetId, savedEntries };
+};
+
 export const reorderFiles = (
   prev: FileData[],
   fromIndex: number,

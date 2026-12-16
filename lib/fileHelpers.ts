@@ -57,7 +57,7 @@ export const openFileFromUri = async (
   }
 };
 
-export const openFile = async (): Promise<FileResult> => {
+export const openFiles = async (): Promise<FileResult[]> => {
   const picker = loadDocumentPicker();
 
   if (picker) {
@@ -65,29 +65,40 @@ export const openFile = async (): Promise<FileResult> => {
       const results = await picker.pick({
         type: [picker.types.allFiles, "*/*"],
         mode: "open",
+        allowMultiSelection: true,
         requestLongTermAccess: true,
       });
 
-      const picked = results?.[0];
-      if (!picked) {
-        return { success: false };
+      if (!results || results.length === 0) {
+        return [];
       }
 
-      return await openFileFromUri(picked.uri, picked.name ?? undefined);
+      const opened = await Promise.all(
+        results.map((picked) =>
+          openFileFromUri(picked.uri, picked.name ?? undefined),
+        ),
+      );
+      return opened.filter((res) => res.success);
     } catch {
-      return { success: false };
+      return [];
     }
   }
 
   try {
     const picked = await File.pickFileAsync({ mimeTypes: ["*/*"] });
     if (picked.canceled || !picked.result) {
-      return { success: false };
+      return [];
     }
-    return await openFileFromUri(picked.result.uri);
+    const res = await openFileFromUri(picked.result.uri);
+    return res.success ? [res] : [];
   } catch {
-    return { success: false };
+    return [];
   }
+};
+
+export const openFile = async (): Promise<FileResult> => {
+  const results = await openFiles();
+  return results[0] ?? { success: false };
 };
 
 const writeViaHandle = async (
