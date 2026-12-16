@@ -44,6 +44,10 @@ export const colors = {
     light: "rgba(249, 115, 22, 0.45)",
     dark: "rgba(249, 115, 22, 0.50)",
   },
+  danger: {
+    light: "#EF4444",
+    dark: "#F87171",
+  },
 } as const;
 
 export const getEditorPalette = (isDark: boolean) => {
