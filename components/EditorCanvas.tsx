@@ -224,6 +224,7 @@ export const EditorCanvas = forwardRef<TextInputInstance, EditorCanvasProps>(
                     canvasPadding.top,
                     lineHeight,
                     fontSize,
+                    resolvedFont === "monospace" || resolvedFont === "Menlo",
                   ),
                 );
               }}

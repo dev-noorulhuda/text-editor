@@ -12,7 +12,6 @@ import { resolveFontFamily } from "@/lib/fontHelpers";
 import type { EditorProps } from "@/types/editorTypes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Platform,
   ScrollView,
   View,
   type DimensionValue,
@@ -185,7 +184,7 @@ export const Editor = ({
         onScroll={handleScroll}
         onLayout={handleLayout}
         scrollEventThrottle={16}
-        style={{ flex: 1, marginBottom: Platform.OS === "ios" ? keyboardHeight : 0 }}
+        style={{ flex: 1, marginBottom: keyboardHeight }}
         contentContainerStyle={{ flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator

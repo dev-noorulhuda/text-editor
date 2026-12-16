@@ -2,9 +2,9 @@ import { useEditorHistory } from "@/hooks/useEditorHistory";
 import { useEditorSettings } from "@/hooks/useEditorSettings";
 import { useIncomingFile } from "@/hooks/useIncomingFile";
 import { useTabClose } from "@/hooks/useTabClose";
-import { mergeOpenedFile, reorderFiles } from "@/lib/editorAlerts";
+import { mergeOpenedFilesBatch, reorderFiles } from "@/lib/editorAlerts";
 import {
-  openFile,
+  openFiles,
   openFileFromUri,
   saveFile,
   saveFileAs,
@@ -86,27 +86,27 @@ export const useEditor = () => {
   const { canUndo, canRedo, recordChange, handleUndo, handleRedo } =
     useEditorHistory(activeFile, updateFile, saveFileContent);
 
-  const applyOpenedFile = useCallback(
-    (result: FileResult) => {
-      if (!result.success || result.content === undefined) return;
-      const merged = mergeOpenedFile(filesRef.current, result);
-      setFiles(merged.updated);
-      persistTabs(merged.updated);
+  const applyOpenedFiles = useCallback(
+    (results: FileResult[]) => {
+      const { updated, lastTargetId, savedEntries } = mergeOpenedFilesBatch(
+        filesRef.current,
+        results,
+      );
+      if (!lastTargetId) return;
 
-      if (merged.targetId) {
-        setActiveFileId(merged.targetId);
-        saveFileContent(merged.targetId, merged.content);
+      for (const [id, content] of savedEntries) {
+        saveFileContent(id, content);
       }
+      setFiles(updated);
+      persistTabs(updated);
+      setActiveFileId(lastTargetId);
     },
     [setActiveFileId],
   );
 
   const handleOpenUri = useCallback(
-    async (uri: string) => {
-      const result = await openFileFromUri(uri);
-      applyOpenedFile(result);
-    },
-    [applyOpenedFile],
+    async (uri: string) => applyOpenedFiles([await openFileFromUri(uri)]),
+    [applyOpenedFiles],
   );
 
   useIncomingFile((uri) => {
@@ -150,8 +150,8 @@ export const useEditor = () => {
   }, [setActiveFileId]);
 
   const handleOpen = useCallback(async () => {
-    applyOpenedFile(await openFile());
-  }, [applyOpenedFile]);
+    applyOpenedFiles(await openFiles());
+  }, [applyOpenedFiles]);
 
   const handleRename = useCallback((newName: string): boolean => {
     const target = activeFileRef.current;
